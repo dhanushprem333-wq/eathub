@@ -5,162 +5,135 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Welcome Animation</title>
 
-<!-- Bootstrap CSS -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
 <style>
-    body{
-        margin:0;
-        min-height:100vh;
-        display:flex;
-        justify-content:center;
-        align-items:center;
-        background: linear-gradient(135deg,#ff512f,#dd2476);
-        font-family:'Poppins',sans-serif;
-        overflow:hidden;
-        padding:20px;
-    }
 
-    .welcome-box{
-        text-align:center;
-        color:white;
-        animation: fadeZoom 1.5s ease forwards;
-        max-width:900px;
-    }
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
 
-    .welcome-box h1{
-        font-size: clamp(24px, 5vw, 48px);
-        margin:0;
-        letter-spacing:2px;
-        animation: slideDown 1.2s ease;
-    }
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background: linear-gradient(135deg,#ff512f,#dd2476);
+    font-family:'Poppins',sans-serif;
+    overflow-x:hidden;
+    padding:20px;
+    text-align:center;
+}
 
-    .welcome-box p{
-        font-size: clamp(14px, 3vw, 18px);
-        margin-top:10px;
-        opacity:0;
-        animation: fadeIn 1.5s ease forwards;
-        animation-delay:1s;
-    }
+/* Welcome Box */
+.welcome-box{
+    color:white;
+    animation: fadeZoom 1.5s ease forwards;
+    max-width:800px;
+    width:100%;
+    padding:10px;
+}
 
-    @keyframes fadeZoom{
-        from{opacity:0;transform:scale(0.6);}
-        to{opacity:1;transform:scale(1);}
-    }
+.welcome-box h1{
+    font-size: clamp(22px, 6vw, 48px);
+    letter-spacing:1px;
+    line-height:1.4;
+}
 
-    @keyframes slideDown{
-        from{opacity:0;transform:translateY(-50px);}
-        to{opacity:1;transform:translateY(0);}
-    }
+.welcome-box p{
+    font-size: clamp(14px, 3.5vw, 18px);
+    margin-top:12px;
+    opacity:0;
+    animation: fadeIn 1.5s ease forwards;
+    animation-delay:1s;
+}
 
-    @keyframes fadeIn{
-        to{opacity:1;}
-    }
+/* Logo */
+.logo{
+    position:fixed;
+    top:20px;
+    left:20px;
+    font-size: clamp(16px, 4vw, 26px);
+    font-weight:600;
+    color:#fff;
+}
 
-    /* Designer */
-    .designer{
-        position:fixed;
-        right:15px;
-        bottom:15px;
-        font-size: clamp(10px, 2vw, 14px);
-        color:#fff;
-        opacity:0;
-        letter-spacing:1px;
-        animation: designerFade 2s ease forwards;
-        animation-delay:2s;
-    }
+.logo span{
+    color:#ffe082;
+}
 
-    .designer span{
-        font-weight:600;
-        color:#ffe082;
-    }
+/* Login */
+.login-container{
+    position:fixed;
+    top:20px;
+    right:20px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+}
 
-    @keyframes designerFade{
-        from{opacity:0;transform:translateY(20px);}
-        to{opacity:1;transform:translateY(0);}
-    }
+.login-icon,
+.login-text{
+    color:#fff;
+    text-decoration:none;
+    font-weight:600;
+    font-size: clamp(12px, 3vw, 16px);
+    transition:0.3s;
+}
 
-    /* Logo */
+.login-icon:hover,
+.login-text:hover{
+    color:#ffe082;
+}
+
+/* Designer */
+.designer{
+    position:fixed;
+    bottom:15px;
+    right:15px;
+    font-size: clamp(10px, 2.5vw, 14px);
+    color:#fff;
+}
+
+.designer span{
+    color:#ffe082;
+    font-weight:600;
+}
+
+/* Animations */
+@keyframes fadeZoom{
+    from{opacity:0;transform:scale(0.7);}
+    to{opacity:1;transform:scale(1);}
+}
+
+@keyframes fadeIn{
+    to{opacity:1;}
+}
+
+/* Extra Small Devices */
+@media (max-width:480px){
+
     .logo{
-        position:fixed;
-        top:20px;
-        left:20px;
-        font-size: clamp(18px, 3vw, 28px);
-        font-weight:600;
-        color:#fff;
-        letter-spacing:2px;
-        opacity:0;
-        animation: logoSlide 1.5s ease forwards;
-        animation-delay:1s;
-    }
-
-    .logo span{
-        color:#ffe082;
-    }
-
-    @keyframes logoSlide{
-        from{opacity:0;transform:translateX(-40px);}
-        to{opacity:1;transform:translateX(0);}
-    }
-
-    /* Login */
-    .login-container{
-        position:fixed;
-        top:20px;
-        right:20px;
-        display:flex;
-        align-items:center;
-        gap:8px;
-        opacity:0;
-        animation: loginFade 1.5s ease forwards;
-        animation-delay:1.2s;
-    }
-
-    .login-icon{
-        font-size: clamp(16px, 3vw, 20px);
-        color:#fff;
-        text-decoration:none;
+        font-size:16px;
     }
 
     .login-text{
-        font-size: clamp(12px, 2.5vw, 16px);
-        font-weight:600;
-        color:#fff;
-        text-decoration:none;
-        letter-spacing:1px;
-        text-transform:uppercase;
-        padding:4px 6px;
-        border-radius:4px;
-        transition:0.3s;
+        display:none; /* Only icon show in small mobile */
     }
 
-    .login-text:hover,
-    .login-icon:hover{
-        color:#ffe082;
-        transform:scale(1.05);
+    .welcome-box h1{
+        font-size:20px;
     }
 
-    @keyframes loginFade{
-        from{opacity:0;transform:translateY(-20px);}
-        to{opacity:1;transform:translateY(0);}
+    .welcome-box p{
+        font-size:14px;
     }
+}
 
-    /* Small Mobile Fix */
-    @media (max-width: 480px){
-        body{
-            padding:15px;
-        }
-        .login-container{
-            top:15px;
-            right:15px;
-        }
-        .logo{
-            top:15px;
-            left:15px;
-        }
-    }
 </style>
 </head>
 
@@ -171,7 +144,7 @@
 </div>
 
 <div class="login-container">
-    <a href="login.html" class="login-icon" title="Login">
+    <a href="login.html" class="login-icon">
         <i class="fa-solid fa-user"></i>
     </a>
     <a href="login.html" class="login-text">LOGIN</a>
@@ -185,9 +158,6 @@
 <div class="designer">
     Designed by ~ <span>Dhanush</span>
 </div>
-
-<!-- Optional Auto Redirect After 3 Seconds -->
-
 
 </body>
 </html>
