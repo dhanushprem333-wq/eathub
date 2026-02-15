@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Swiggy - Live Order Tracking</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --swiggy-orange: #fc8019;
+            --swiggy-dark: #282c3f;
+            --swiggy-light: #f8f8f8;
+            --swiggy-green: #48ad27;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, var(--swiggy-dark) 0%, #1a1e2e 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+        
+        .swiggy-header {
+            background: var(--swiggy-orange);
+            color: white;
+            padding: 15px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(252,128,25,0.3);
+        }
+        
+        #map {
+            height: 70vh;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            border: 2px solid rgba(252,128,25,0.3);
+            margin: 20px;
+        }
+        
+        .control-panel {
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            border: 1px solid rgba(252,128,25,0.2);
+            margin: 20px;
+            padding: 25px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+        }
+        
+        .rider-avatar {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--swiggy-orange), #ff914d);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            box-shadow: 0 10px 30px rgba(252,128,25,0.4);
+            animation: pulse-glow 2s infinite;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 10px 30px rgba(252,128,25,0.4); }
+            50% { box-shadow: 0 10px 40px rgba(252,128,25,0.7); }
+        }
+        
+        .eta-display {
+            background: linear-gradient(135deg, var(--swiggy-orange), #ff914d);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: 0 15px 40px rgba(252,128,25,0.3);
+        }
+        
+        .eta-number {
+            font-size: 4.5rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, white, #fff5e6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+        }
+        
+        .progress-container {
+            background: rgba(255,255,255,0.1);
+            height: 12px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--swiggy-green), #65d36e);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 20px var(--swiggy-green);
+        }
+
+        /* 🔥 CALL BUTTON - SWIGGY RINGING ANIMATION */
+        .call-btn {
+            background: linear-gradient(135deg, var(--swiggy-orange), #ff914d) !important;
+            border: none !important;
+            border-radius: 50px !important;
+            font-size: 1.3rem !important;
+            font-weight: 700 !important;
+            padding: 18px 30px !important;
+            box-shadow: 0 15px 40px rgba(252,128,25,0.4) !important;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+        
+        /* RINGING CIRCLES ANIMATION */
+        .call-btn::before,
+        .call-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0s;
+            z-index: 0;
+        }
+        
+        .call-btn.call-active::before {
+            width: 300px;
+            height: 300px;
+            animation: ringExpand 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            background: rgba(252,128,25,0.4);
+        }
+        
+        .call-btn.call-active::after {
+            width: 500px;
+            height: 500px;
+            animation: ringExpand 2s cubic-bezier(0.4, 0, 0.2, 1) 0.5s infinite;
+            background: rgba(252,128,25,0.2);
+        }
+        
+        @keyframes ringExpand {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0;
+            }
+        }
+        
+        .call-btn.call-active {
+            transform: scale(0.95);
+            background: linear-gradient(135deg, #ff6b35, #ff914d) !important;
+            box-shadow: 0 0 50px rgba(252,128,25,0.8) !important;
+            animation: callVibrate 0.1s ease-in-out infinite;
+        }
+        
+        @keyframes callVibrate {
+            0%, 100% { transform: translateX(0) scale(0.95); }
+            25% { transform: translateX(-2px) scale(0.95); }
+            75% { transform: translateX(2px) scale(0.95); }
+        }
+        
+        .call-btn .phone-icon {
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+        
+        .call-btn.call-active .phone-icon {
+            animation: phoneBounce 0.6s ease-in-out infinite;
+        }
+        
+        @keyframes phoneBounce {
+            0%, 100% { transform: rotate(0deg) translateY(0); }
+            25% { transform: rotate(-10deg) translateY(-3px); }
+            75% { transform: rotate(10deg) translateY(-3px); }
+        }
+        
+        .call-text {
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+        
+        .call-btn.call-active .call-text {
+            color: #fff !important;
+            text-shadow: 0 0 10px rgba(255,255,255,0.8);
+        }
+        
+        .calling-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(252,128,25,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+        }
+        
+        .calling-overlay.active {
+            display: flex;
+            animation: overlaySlide 0.3s ease;
+        }
+        
+        @keyframes overlaySlide {
+            0% { opacity: 0; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        
+        .calling-circle {
+            width: 200px;
+            height: 200px;
+            border: 6px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 30px;
+            animation: callingRing 2s linear infinite;
+        }
+        
+        .calling-circle::before,
+        .calling-circle::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .calling-circle::before {
+            width: 180px;
+            height: 180px;
+            border: 4px solid rgba(255,255,255,0.4);
+            animation: callingRing 2.5s linear infinite reverse;
+        }
+        
+        .calling-circle::after {
+            width: 140px;
+            height: 140px;
+            background: rgba(255,255,255,0.9);
+            animation: callingPulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes callingRing {
+            0% {
+                transform: translate(-50%, -50%) scale(0.8);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.3);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes callingPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+        
+        .calling-text {
+            font-size: 3rem;
+            font-weight: 900;
+            color: white;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.5);
+            animation: textGlow 1s ease-in-out infinite alternate;
+        }
+        
+        @keyframes textGlow {
+            from { text-shadow: 2px 2px 10px rgba(0,0,0,0.5), 0 0 20px rgba(255,255,255,0.5); }
+            to { text-shadow: 2px 2px 10px rgba(0,0,0,0.5), 0 0 40px rgba(255,255,255,1); }
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin: 30px 0;
+            position: relative;
+        }
+        
+        .step {
+            text-align: center;
+            flex: 1;
+            position: relative;
+        }
+        
+        .step-circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: rgba(255,255,255,0.2);
+            transition: all 0.5s ease;
+        }
+        
+        .step.active .step-circle {
+            background: var(--swiggy-orange);
+            color: white;
+            box-shadow: 0 0 20px rgba(252,128,25,0.5);
+            transform: scale(1.1);
+        }
+        
+        .status-badge {
+            background: rgba(72,173,39,0.2);
+            color: var(--swiggy-green);
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            border: 2px solid var(--swiggy-green);
+            animation: pulse 2s infinite;
+        }
+
+        /* 🔥 NEW DELIVERY COMPLETE STYLE - GOLDEN CELEBRATION */
+        .delivered-page {
+            background: linear-gradient(135deg, #ffd700, #ffed4e, #ffeaa7);
+            border-radius: 30px;
+            padding: 50px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 30px 80px rgba(255,215,0,0.6);
+            margin: 20px 0;
+            border: 4px solid rgba(255,255,255,0.3);
+        }
+        
+        .delivered-page::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: rotate 3s linear infinite;
+            z-index: 0;
+        }
+        
+        .delivered-page > * {
+            position: relative;
+            z-index: 1;
+        }
+        
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .delivered-text {
+            font-size: 4rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #1a1a1a, #333);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px rgba(255,215,0,0.8);
+            animation: goldenBounce 1.5s ease-out;
+            margin-bottom: 20px;
+            text-stroke: 2px transparent;
+        }
+        
+        @keyframes goldenBounce {
+            0% { transform: scale(0) rotate(180deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(0deg); }
+            70% { transform: scale(0.95); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        
+        .delivered-subtitle {
+            font-size: 1.8rem;
+            background: linear-gradient(45deg, #1a1a1a, #333);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            margin-bottom: 25px;
+            animation: slideUp 1s ease-out 0.3s both;
+        }
+        
+        @keyframes slideUp {
+            0% { transform: translateY(30px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        
+        .delivered-detail {
+            font-size: 1.3rem;
+            color: #1a1a1a;
+            font-weight: 600;
+            margin-bottom: 40px;
+            animation: fadeIn 1s ease-out 0.6s both;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        
+        /* 🔥 NEW HOME BUTTON - DIAMOND STYLE */
+        .home-btn-delivered {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            border: 3px solid rgba(255,255,255,0.4) !important;
+            border-radius: 25px !important;
+            font-size: 1.5rem !important;
+            font-weight: 800 !important;
+            padding: 22px 50px !important;
+            box-shadow: 
+                0 20px 60px rgba(102,126,234,0.6),
+                inset 0 1px 0 rgba(255,255,255,0.4) !important;
+            color: white !important;
+            position: relative !important;
+            overflow: hidden !important;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.320, 1) !important;
+            animation: diamondPulse 2s ease-in-out infinite !important;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .home-btn-delivered::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.6s;
+        }
+        
+        .home-btn-delivered:hover::before {
+            left: 100%;
+        }
+        
+        .home-btn-delivered:hover {
+            transform: translateY(-8px) scale(1.08) !important;
+            box-shadow: 
+                0 30px 80px rgba(102,126,234,0.8),
+                inset 0 1px 0 rgba(255,255,255,0.6) !important;
+        }
+        
+        @keyframes diamondPulse {
+            0%, 100% { 
+                box-shadow: 
+                    0 20px 60px rgba(102,126,234,0.6),
+                    inset 0 1px 0 rgba(255,255,255,0.4);
+            }
+            50% { 
+                box-shadow: 
+                    0 25px 70px rgba(102,126,234,0.8),
+                    inset 0 1px 0 rgba(255,255,255,0.6);
+            }
+        }
+        
+        .confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 10000;
+            display: none;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        /* HOME PAGE */
+        .home-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, var(--swiggy-orange), #ff914d);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 20000;
+            flex-direction: column;
+        }
+        
+        .home-title {
+            font-size: 4rem;
+            font-weight: 900;
+            color: white;
+            margin-bottom: 30px;
+            animation: slideInDown 1s ease-out;
+        }
+        
+        @keyframes slideInDown {
+            0% { transform: translateY(-100px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Hide main content when delivered */
+        .content-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+
+        /* 🔥 FIXED DELIVERY PAGE - IMMEDIATE VISIBILITY */
+        #deliveredPage {
+            display: none !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            background: rgba(0,0,0,0.95) !important;
+            z-index: 20000 !important;
+            padding: 40px 20px !important;
+            justify-content: center !important;
+            align-items: center !important;
+            overflow: auto !important;
+        }
+
+        #deliveredPage.show {
+            display: flex !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- CALLING OVERLAY -->
+    <div class="calling-overlay" id="callingOverlay">
+        <div class="calling-circle"></div>
+        <div class="calling-text">CALLING RAVI</div>
+        <div style="font-size: 1.5rem; margin-top: 20px; opacity: 0.9;">
+            +91 98765 43210
+        </div>
+    </div>
+
+    <!-- SWIGGY HEADER -->
+    <div class="swiggy-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h3 class="mb-0 fw-bold">
+                        <i class="fas fa-utensils me-2"></i>
+                        Eat Hub
+                    </h3>
+                    <small>Hotel Saravana Bhavan - Kanchipuram</small>
+                </div>
+                <div class="col-auto">
+                    <span class="badge bg-light text-dark fs-6 px-3 py-2">
+                        Order #123456
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid" id="mainContent">
+        <div class="row">
+            <!-- LEFT PANEL -->
+            <div class="col-lg-4 col-md-5 col-12">
+                <div class="control-panel">
+                    <!-- RIDER INFO -->
+                    <div class="text-center mb-4">
+                        <div class="rider-avatar mb-3">🏍️</div>
+                        <h2 class="mb-1 fw-bold">Ravi Kumar</h2>
+                        <p class="text-muted mb-1">MT-15 TN-73 AX-4303</p>
+                        <div class="text-warning small">
+                            ⭐ 4.9 (4.8k ratings)
+                        </div>
+                    </div>
+
+                    <!-- ETA -->
+                    <div class="eta-display" id="etaSection">
+                        <div class="eta-number" id="timer">25</div>
+                        <div class="h5 fw-bold mb-0">min left</div>
+                    </div>
+
+                    <!-- DISTANCE -->
+                    <div class="text-center mb-4">
+                        <div id="distance" class="h4 fw-bold text-white mb-2">12.4 km</div>
+                        <div class="status-badge">
+                            <i class="fas fa-motorcycle me-1"></i>
+                            Moving towards you
+                        </div>
+                    </div>
+
+                    <!-- PROGRESS -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="fw-bold">Delivery Progress</span>
+                            <span id="progressText" class="fw-bold">0%</span>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-bar" id="progressBar"></div>
+                        </div>
+                    </div>
+
+                    <!-- STEPS -->
+                    <div class="step-indicator">
+                        <div class="step active">
+                            <div class="step-circle">🍽️</div>
+                            <div class="small fw-bold">Order Prepared</div>
+                        </div>
+                        <div class="step">
+                            <div class="step-circle bg-success text-white">🚚</div>
+                            <div class="small fw-bold">Out for Delivery</div>
+                        </div>
+                        <div class="step">
+                            <div class="step-circle">🏠</div>
+                            <div class="small fw-bold">Arriving</div>
+                        </div>
+                    </div>
+
+                    <!-- 🔥 MAGIC CALL BUTTON -->
+                    <button class="btn call-btn w-100 mb-3" id="callButton">
+                        <i class="fas fa-phone phone-icon me-2"></i>
+                        <span class="call-text">Call Delivery Partner</span>
+                    </button>
+
+                    <button class="btn btn-outline-light w-100 py-3 fw-bold" onclick="cancelOrder()">
+                        <i class="fas fa-map-marker-alt me-2"></i>
+                         cancel Order
+                    </button>
+
+                    <button class="btn btn-outline-light w-100 py-3 fw-bold mt-2" onclick="resetDelivery()">
+                        <i class="fas fa-redo me-2"></i>
+                        Restart Tracking
+                    </button>
+                </div>
+            </div>
+
+            <!-- MAP -->
+            <div class="col-lg-8 col-md-7 col-12">
+                <div id="map"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🔥 NEW GOLDEN DELIVERY COMPLETE PAGE -->
+    <div id="deliveredPage">
+        <div class="delivered-page">
+            <div class="delivered-text">🎉 DELIVERED!</div>
+            <div class="delivered-subtitle">Eat Hub Food Delivered Safely!</div>
+            <div class="delivered-detail">
+                Ravi just handed over your hot & fresh order! 😋✨
+            </div>
+            <button class="home-btn-delivered w-100" onclick="goToHomePage()">
+                <i class="fas fa-home me-2"></i>
+                HOME
+            </button>
+        </div>
+    </div>
+
+    <!-- CONFETTI -->
+    <div class="confetti" id="confetti"></div>
+
+    <!-- HOME PAGE -->
+    <div class="home-page" id="homePage">
+        <div class="home-title">🍗 ORDER DELIVERED!</div>
+        <div style="font-size: 1.5rem; color: white; opacity: 0.9;">
+            Thank you for ordering with Swiggy! ✨
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let map, bikeMarker, homeMarker, interval;
+        let timeLeft = 25;
+        let progress = 0;
+        let isDelivered = false;
+        
+        const KANCHI_LAT = 12.8380;
+        const KANCHI_LNG = 79.9195;
+        const HOME_LAT = 12.8441;
+        const HOME_LNG = 80.1960;
+        
+        let bikeLat = KANCHI_LAT;
+        let bikeLng = KANCHI_LNG;
+
+        // 🔥 CALL BUTTON MAGIC
+        document.getElementById('callButton').addEventListener('click', function() {
+            const btn = this;
+            const overlay = document.getElementById('callingOverlay');
+            
+            // Activate button animations
+            btn.classList.add('call-active');
+            
+            // Show full screen calling overlay
+            setTimeout(() => {
+                overlay.classList.add('active');
+            }, 300);
+            
+            // Simulate call connecting (3 seconds)
+            setTimeout(() => {
+                overlay.innerHTML = `
+                    <div class="calling-circle"></div>
+                    <div class="calling-text" style="color: #48ad27;">RAVI CONNECTED</div>
+                    <div style="font-size: 1.5rem; margin-top: 20px; opacity: 0.9;">
+                        "Anna! Guduvanchery home-ல 25 min la varudhu!" 😊
+                    </div>
+                `;
+                setTimeout(() => {
+                    overlay.classList.remove('active');
+                    btn.classList.remove('call-active');
+                }, 3000);
+            }, 1500);
+        });
+
+        function initMap() {
+            map = L.map('map').setView([HOME_LAT, HOME_LNG], 11);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+            homeMarker = L.marker([HOME_LAT, HOME_LNG], {
+                icon: L.divIcon({
+                    html: `<div style="background: radial-gradient(circle, var(--swiggy-orange), #ff914d); width: 70px; height: 70px; border-radius: 50%; border: 6px solid white; box-shadow: 0 0 30px var(--swiggy-orange); display: flex; align-items: center; justify-content: center; font-size: 2.5rem;">🏠</div>`,
+                    iconSize: [70, 70], iconAnchor: [35, 70]
+                })
+            }).addTo(map);
+
+            updateBikeMarker();
+        }
+
+        function updateBikeMarker() {
+            if (bikeMarker) map.removeLayer(bikeMarker);
+            bikeMarker = L.marker([bikeLat, bikeLng], {
+                icon: L.divIcon({
+                    html: `<div style="background: radial-gradient(circle, var(--swiggy-green), #65d36e); width: 60px; height: 60px; border-radius: 50%; border: 5px solid white; box-shadow: 0 0 25px var(--swiggy-green); display: flex; align-items: center; justify-content: center; font-size: 2rem;">🏍️</div>`,
+                    iconSize: [60, 60], iconAnchor: [30, 60]
+                })
+            }).addTo(map);
+        }
+
+        function startTracking() {
+            clearInterval(interval);
+            timeLeft = 25; progress = 0;
+            bikeLat = KANCHI_LAT; bikeLng = KANCHI_LNG;
+            isDelivered = false;
+            document.getElementById('deliveredPage').classList.remove('show');
+            document.getElementById('mainContent').classList.remove('content-hidden');
+            updateBikeMarker(); updateUI();
+
+            interval = setInterval(() => {
+                timeLeft--; progress += 4;
+                const latProgress = (HOME_LAT - KANCHI_LAT) * (progress / 100);
+                const lngProgress = (HOME_LNG - KANCHI_LNG) * (progress / 100);
+                bikeLat = KANCHI_LAT + latProgress;
+                bikeLng = KANCHI_LNG + lngProgress;
+                
+                updateBikeMarker();
+                map.panTo([bikeLat, (bikeLng + HOME_LNG)/2], {duration: 1.5});
+                updateUI();
+                
+                if (timeLeft <= 0) deliveryComplete();
+            }, 1000);
+        }
+
+        function updateUI() {
+            document.getElementById('timer').textContent = timeLeft;
+            document.getElementById('progressText').textContent = Math.round(progress) + '%';
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('distance').textContent = (12.4 * (1 - progress/100)).toFixed(1) + ' km';
+        }
+
+        // 🔥 FIXED DELIVERY COMPLETE - IMMEDIATE SHOW
+        function deliveryComplete() {
+            clearInterval(interval);
+            isDelivered = true;
+            
+            // Move bike to home
+            bikeLat = HOME_LAT; bikeLng = HOME_LNG;
+            updateBikeMarker();
+            map.setView([HOME_LAT, HOME_LNG], 16);
+            
+            // Hide main content and IMMEDIATELY show delivered page
+            document.getElementById('mainContent').classList.add('content-hidden');
+            document.getElementById('deliveredPage').classList.add('show');
+            
+            // Show confetti
+            createConfetti();
+        }
+
+        // 🔥 CONFETTI EFFECT
+        function createConfetti() {
+            const confetti = document.getElementById('confetti');
+            confetti.style.display = 'block';
+            
+            for (let i = 0; i < 100; i++) {
+                const confettiPiece = document.createElement('div');
+                confettiPiece.style.cssText = `
+                    position: absolute;
+                    width: 10px; height: 10px;
+                    background: ${['#fc8019', '#48ad27', '#ff914d', '#65d36e'][Math.floor(Math.random()*4)]};
+                    left: ${Math.random()*100}vw;
+                    animation: confettiFall ${2+Math.random()*3}s linear forwards;
+                    animation-delay: ${Math.random()*2}s;
+                `;
+                confetti.appendChild(confettiPiece);
+            }
+            
+            setTimeout(() => {
+                confetti.innerHTML = '';
+                confetti.style.display = 'none';
+            }, 5000);
+        }
+
+        // Add confetti animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes confettiFall {
+                0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+                100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // 🔥 GO TO HOME PAGE - NOW REDIRECTS TO home.html
+        function goToHomePage() {
+            window.location.href = "home.html";
+        }
+
+
+        function cancelOrder() {
+        alert("Your Order has been Cancelled!");
+        }
+        
+        function resetDelivery() { 
+            document.getElementById('deliveredPage').classList.remove('show');
+            document.getElementById('mainContent').classList.remove('content-hidden');
+            setTimeout(startTracking, 500); 
+        }
+
+        window.addEventListener('load', () => {
+            setTimeout(initMap, 1000);
+            setTimeout(startTracking, 2000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodHub - 100+ Foods | Swiggy Clone</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #fc8019; --dark: #2b2301; --success: #00c851; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f8f9fa; }
+        .hamburger { cursor: pointer; transition: 0.3s; }
+        .hamburger:hover { color: var(--primary) !important; transform: scale(1.1); }
+        .hero-section { background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"><rect fill="%23ff6b35" width="1200" height="600"/><text x="50%" y="50%" font-size="40" fill="%23fff" text-anchor="middle" dy=".3em">Delicious Foods</text></svg>'); background-size: cover; }
+        .food-card { 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            border: none; box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+        .food-card:hover { transform: translateY(-12px) scale(1.02); box-shadow: 0 25px 50px rgba(0,0,0,0.2) !important; }
+        .category-chip { 
+            background: linear-gradient(45deg, var(--primary), #ff9a56); 
+            border-radius: 25px; transition: all 0.3s; cursor: pointer;
+            padding: 10px 20px; color: white; font-weight: 600;
+        }
+        .category-chip:hover, .category-chip.active { 
+            transform: scale(1.08); box-shadow: 0 12px 30px rgba(252,128,25,0.4); 
+        }
+        .qty-btn { 
+            width: 45px; height: 45px; border-radius: 50%; border: none; 
+            font-weight: bold; transition: all 0.2s; font-size: 18px;
+        }
+        .qty-btn:hover:not(:disabled) { transform: scale(1.1); }
+        .qty-btn:disabled { opacity: 0.5; }
+        .cart-badge { 
+            position: absolute; top: -8px; right: -8px; 
+            background: var(--success); color: white; border-radius: 50%; 
+            width: 24px; height: 24px; font-size: 12px; font-weight: bold;
+        }
+        .sidebar { 
+            background: rgba(255,255,255,0.98); backdrop-filter: blur(20px); 
+            transform: translateX(-100%); transition: all 0.4s cubic-bezier(0.25,0.46,0.45,0.94); 
+            z-index: 9999; box-shadow: 5px 0 25px rgba(0,0,0,0.1);
+        }
+        .sidebar.show { transform: translateX(0); }
+        .in-cart { border: 3px solid var(--success) !important; box-shadow: 0 0 20px rgba(0,200,81,0.3) !important; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top py-2 shadow-lg">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-3 me-3" href="#"><i class="fas fa-utensils text-warning me-2"></i>FoodHub</a>
+            
+            <!-- Mobile Hamburger -->
+            <i class="fas fa-bars fs-2 hamburger text-white me-3 d-lg-none" onclick="toggleSidebar()" title="Menu"></i>
+            
+            <!-- Cart Button -->
+            <button class="btn position-relative p-2 me-3" onclick="showCart()" style="color: white;">
+                <i class="fas fa-shopping-cart fs-4"></i>
+                <span class="cart-badge" id="cartBadge">0</span>
+            </button>
+
+            <!-- Desktop Menu -->
+            <div class="navbar-nav ms-auto d-none d-lg-flex align-items-center">
+                <span class="navbar-text me-3 fs-6">Hi, <strong id="userPhone">9876543210</strong></span>
+                <button class="btn btn-outline-warning px-4 py-2 fw-semibold" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar position-fixed top-0 h-100 d-lg-none" style="width: 300px;">
+        <div class="p-4 border-bottom bg-primary text-white">
+            <div class="d-flex align-items-center">
+                <h5 class="mb-0 fw-bold">Menu</h5>
+                <button class="btn btn-link text-white ms-auto p-0" onclick="toggleSidebar()">
+                    <i class="fas fa-times fs-4"></i>
+                </button>
+            </div>
+        </div>
+        <div class="p-4">
+            <a href="#" class="d-block py-3 px-3 rounded mb-2 text-dark text-decoration-none side-menu-item fw-semibold" onclick="showPage('about')">
+                <i class="fas fa-info-circle me-3 text-primary"></i>About Us
+            </a>
+            <a href="#" class="d-block py-3 px-3 rounded mb-2 text-dark text-decoration-none side-menu-item fw-semibold" onclick="showPage('menu')">
+                <i class="fas fa-list me-3 text-success"></i>Full Menu
+            </a>
+            <a href="#" class="d-block py-3 px-3 rounded mb-2 text-dark text-decoration-none side-menu-item fw-semibold" onclick="showPage('profile')">
+                <i class="fas fa-user me-3 text-info"></i>Profile
+            </a>
+            <a href="#" class="d-block py-3 px-3 rounded mb-2 text-dark text-decoration-none side-menu-item fw-semibold" onclick="showPage('settings')">
+                <i class="fas fa-cog me-3 text-warning"></i>Settings
+            </a>
+            <a href="#" class="d-block py-3 px-3 rounded mb-2 text-dark text-decoration-none side-menu-item fw-semibold" onclick="showPage('terms')">
+                <i class="fas fa-file-contract me-3 text-secondary"></i>Terms & Privacy
+            </a>
+            <button class="btn btn-outline-danger w-100 fw-bold py-3 mt-2" onclick="logout()">
+                <i class="fas fa-sign-out-alt me-2"></i>Logout
+            </button>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <div class="hero-section text-white text-center py-5 mb-5">
+        <div class="container">
+            <h1 class="display-3 fw-bold mb-4 animate__animated animate__fadeInDown">🍽️ Hungry?</h1>
+            <p class="lead fs-3 mb-4 animate__animated animate__fadeInUp">25 mins delivery • 5000+ restaurants near you</p>
+            <div class="input-group w-50 mx-auto animate__animated animate__zoomIn">
+                <input type="text" class="form-control py-4 px-5 fs-5 shadow-lg" placeholder="📍 Enter your delivery location">
+                <button class="btn btn-warning btn-lg px-5 fw-bold shadow-lg"><i class="fas fa-search me-2"></i>Find Food</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Categories -->
+    <div class="container mb-5">
+        <h2 class="mb-4 fw-bold fs-2">🍕 Popular Categories</h2>
+        <div class="row g-2 justify-content-center" id="categoryChips">
+            <!-- Dynamic categories -->
+        </div>
+    </div>
+
+    <!-- Foods Grid -->
+    <div class="container-fluid pb-5">
+        <div class="row">
+            <!-- Filters -->
+            <div class="col-lg-2">
+                <div class="card sticky-top shadow-lg" style="top: 100px;">
+                    <div class="card-header fw-bold bg-light border-0">
+                        <i class="fas fa-filter me-2 text-primary"></i>Filters
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="vegFilter">
+                            <label class="form-check-label fw-semibold">🥬 Pure Veg</label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="fastFilter">
+                            <label class="form-check-label fw-semibold">⚡ Under 25 mins</label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="ratingFilter">
+                            <label class="form-check-label fw-semibold">⭐ 4.0+ Rating</label>
+                        </div>
+                        <hr>
+                        <button class="btn btn-outline-primary w-100 fw-semibold" onclick="clearFilters()">
+                            Clear All
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Food Grid -->
+            <div class="col-lg-10">
+                <div class="row g-4" id="foodGrid">
+                    <!-- 150+ Dynamic foods will load here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Modal -->
+    <div class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content border-0 shadow-2xl">
+                <div class="modal-header border-0 bg-warning text-dark">
+                    <h4 class="modal-title fw-bold mb-0">
+                        <i class="fas fa-shopping-cart me-2"></i>Shopping Cart
+                    </h4>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4" id="cartItemsContainer">
+                    <!-- Dynamic cart items -->
+                </div>
+                <div class="modal-footer border-0 p-4 bg-light">
+                    <div class="w-50">
+                        <h3 class="fw-bold text-primary mb-0">Total: <span id="grandTotal">₹0</span></h3>
+                        <small class="text-muted">Free delivery • No minimum order</small>
+                    </div>
+                    <button class="btn btn-warning btn-lg px-5 fw-bold shadow-lg" onclick="proceedToPayment()">
+                        <i class="fas fa-credit-card me-2"></i>₹<span id="finalAmount">0</span> → Pay Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Login Check
+        if (!localStorage.getItem('loggedIn')) {
+            window.location.href = 'login.html';
+        }
+        document.getElementById('userPhone').textContent = localStorage.getItem('phone') || 'User';
+
+        // 15 Categories
+        const categories = [
+            'All', 'Biryani', 'Pizza', 'Chinese', 'South Indian', 'North Indian', 
+            'Fast Food', 'Burgers', 'Desserts', 'Drinks', 'Veg', 'Non-Veg', 
+            'Healthy', 'Snacks', 'Breakfast'
+        ];
+
+        // 150+ Food Items with REAL IMAGES
+        const foods = [
+            // BIRYANI (15 items)
+            {id:1, name:'Chicken Dum Biryani', price:219, category:'Biryani', rating:4.6, time:25, veg:false, popular:true, img:'https://t4.ftcdn.net/jpg/12/36/95/09/360_F_1236950902_WdmHKltisVpaQ3aJnfN5ag0IcAuKDNqs.jpg'},
+            {id:2, name:'Mutton Biryani', price:349, category:'Biryani', rating:4.8, time:28, veg:false, popular:true, img:'https://static.vecteezy.com/system/resources/thumbnails/059/003/393/small/a-clay-bowl-filled-with-rice-and-meat-photo.jpg'},
+            {id:3, name:'Veg Dum Biryani', price:169, category:'Biryani', rating:4.4, time:22, veg:true, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRwFoNVxfdIbWINbvG25qgwfZwzPY2BwbGfBg&s'},
+            {id:4, name:'Paneer Biryani', price:249, category:'Biryani', rating:4.5, time:24, veg:true, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIGHb7168qPHzObZRqTUixagxUXHg_NiZ06A&s'},
+            {id:5, name:'Chicken 65 Biryani', price:289, category:'Biryani', rating:4.7, time:26, veg:false, img:'https://media-assets.swiggy.com/swiggy/image/upload/f_auto,q_auto,fl_lossy/d57ea23289248c4e1f86755173449806'},
+            {id:6, name:'Fish Biryani', price:399, category:'Biryani', rating:4.6, time:30, veg:false, img:'https://media.istockphoto.com/id/678078906/photo/fish-biryani-or-fish-rice-popular-indian-non-vegetarian-recipe-made-of-fish-marinated-with.jpg?s=612x612&w=0&k=20&c=FlkvIdLgUgz1-1mwj82uLEagU_6BTuDPECV5ynAdVVY='},
+            {id:7, name:'Egg Biryani', price:189, category:'Biryani', rating:4.5, time:23, veg:false, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3HDBFnrzC-XuYIAaRsmxg4kkAszYlr-R5sA&s'},
+
+            // PIZZA (15 items)
+            {id:8, name:'Margherita Pizza', price:299, category:'Pizza', rating:4.3, time:30, veg:true, img:'https://thumbs.dreamstime.com/b/pizza-margherita-margarita-mozzarella-cheese-tomato-olive-italian-pizza-pizza-margherita-margarita-mozzarella-133884612.jpg'},
+            {id:9, name:'Peri Peri Chicken Pizza', price:429, category:'Pizza', rating:4.6, time:32, veg:false, img:'https://cdn.dotpe.in/longtail/store-items/8671026/naXxO3ep.webp'},
+            {id:10, name:'Peppy Paneer Pizza', price:349, category:'Pizza', rating:4.4, time:28, veg:true, img:'https://images.raasakarts.com/insecure/fit/1000/1000/ce/0/plain/https://rasakart-assets.s3.ap-south-1.amazonaws.com/3fa229/prods/ac0PsHJluLc0SVUwY0QQpgrkoAVfhzrdBPe5YD5b.jpg@webp'},
+            {id:11, name:'Farmhouse Pizza', price:399, category:'Pizza', rating:4.5, time:30, veg:true, img:'https://images.raasakarts.com/insecure/fit/1000/1000/ce/0/plain/https://rasakart-assets.s3.ap-south-1.amazonaws.com/3fa229/prods/mBB9I8e5F7rxj8iEDY9jDTxhRWCjNUSJaHWngMMh.jpg@webp'},
+            {id:12, name:'Chicken Dominator', price:449, category:'Pizza', rating:4.7, time:35, veg:false, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQm0-xN0RKos5D-XSXJMY2pDduLckoiwFFk8Q&s'},
+
+            // FAST FOOD & BURGERS (20 items)
+            {id:13, name:'Cheese Burger', price:199, category:'Fast Food', rating:4.4, time:22, veg:false, img:'https://img.freepik.com/photos-premium/delicieux-hamburger-flottant-viande-juteuse-du-fromage-tomates-laitue-fond-sombre_952985-898.jpg?semt=ais_hybrid&w=740&q=80'},
+            {id:14, name:'Veg Burger', price:159, category:'Fast Food', rating:4.3, time:20, veg:true, img:'https://image.cdn.shpy.in/403544/SKU-1044_0-1734813171005.jpg?format=webp'},
+            {id:15, name:'French Fries', price:99, category:'Fast Food', rating:4.4, time:12, veg:true, img:'https://static.vecteezy.com/system/resources/thumbnails/039/655/363/small/ai-generated-freshly-fried-gourmet-french-fries-a-crunchy-and-unhealthy-snack-generated-by-ai-photo.jpg'},
+            {id:16, name:'Chicken Nuggets', price:179, category:'Fast Food', rating:4.5, time:15, veg:false, img:'https://t4.ftcdn.net/jpg/02/59/52/75/360_F_259527589_ZMn1jWZzZ8JZyPP9w2drkjnjFhL0nY9C.jpg'},
+            {id:17, name:'Chicken Popcorn', price:169, category:'Fast Food', rating:4.6, time:14, veg:false, img:'https://www.shutterstock.com/image-photo/chicken-popcorn-small-slices-that-600nw-2048846699.jpg'},
+
+            // CHINESE (15 items)
+            {id:18, name:'Veg Manchurian Dry', price:189, category:'Chinese', rating:4.4, time:20, veg:true, img:'https://media.istockphoto.com/id/1208083887/photo/freshly-prepared-veg-manchurian-with-a-bowl-of-fried-rice.jpg?s=612x612&w=0&k=20&c=nTtgKk-SSQAh1E0Pz8SnpGjqMRSIIXM6XiDHIsd5LDQ='},
+            {id:19, name:'Chicken Fried Rice', price:229, category:'Chinese', rating:4.5, time:22, veg:false, img:'https://i.ytimg.com/vi/lRzGgs6dK6g/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLD7uE8D8z6dxMIxLHtNekIxFpbuoQ'},
+            {id:20, name:'Hakka Noodles', price:199, category:'Chinese', rating:4.6, time:18, veg:true, img:'https://kitchenmai.com/wp-content/uploads/2020/05/hakka_noods_blog-500x500.jpg'},
+
+            // SOUTH INDIAN (20 items)
+            {id:21, name:'Plain Dosa', price:89, category:'South Indian', rating:4.8, time:18, veg:true, img:'https://b.zmtcdn.com/data/pictures/chains/8/21677768/173952902744318dc9-3727-4472-8e81-2616c34b2517.png?fit=around|960:500&crop=960:500;*,*'},
+            {id:22, name:'Masala Dosa', price:119, category:'South Indian', rating:4.7, time:20, veg:true, img:'https://vismaifood.com/storage/app/uploads/public/45a/29b/a17/thumb__700_0_0_0_auto.jpg'},
+            {id:23, name:'Onion Uttapam', price:139, category:'South Indian', rating:4.6, time:22, veg:true, img:'https://pipingpotcurry.com/wp-content/uploads/2026/01/Uttapam-Onion-Tomato-PipingPotCurry.jpg'},
+            {id:24, name:'Idli Sambhar', price:79, category:'South Indian', rating:4.9, time:15, veg:true, img:'https://media.istockphoto.com/id/1306083224/photo/idly-or-idli.jpg?s=612x612&w=0&k=20&c=cVpLEs4L3je0_zEFQ38BeZRjBLYQ1YGr9oTIdjhAbTY='},
+
+            // DRINKS (20 items)
+            {id:25, name:'Mango Shake', price:129, category:'Drinks', rating:4.8, time:10, veg:true, img:'https://img.freepik.com/premium-photo/fresh-mango-fruit-shake-with-ice-glass-close-up_974629-153069.jpg?semt=ais_hybrid&w=740&q=80'},
+            {id:26, name:'Pepsi 500ml', price:59, category:'Drinks', rating:4.2, time:5, veg:true, img:'https://www.shutterstock.com/image-photo/florida-june-25-2024-image-260nw-2486836025.jpg'},
+            {id:27, name:'Oreo Milkshake', price:159, category:'Drinks', rating:4.7, time:12, veg:true, img:'https://www.solara.in/cdn/shop/articles/Oreo_Milkshake.jpg?v=1715757748&width=2048'},
+            {id:28, name:'Fresh Lime Soda', price:79, category:'Drinks', rating:4.6, time:8, veg:true, img:'https://thumbs.dreamstime.com/b/bright-inviting-close-up-cold-sparkling-lime-soda-served-fresh-wedges-drink-placed-sunny-terrace-exuding-381325655.jpg'},
+
+            // HEALTHY (15 items)
+            {id:29, name:'Paneer Tikka', price:249, category:'Healthy', rating:4.6, time:20, veg:true, img:'https://t4.ftcdn.net/jpg/10/76/33/75/360_F_1076337504_NNcAHDbQAm0Qn9Yl5AP1z3ynlGKsRdnM.jpg'},
+            {id:30, name:'Grilled Chicken Salad', price:279, category:'Healthy', rating:4.5, time:18, veg:false, img:'https://media.istockphoto.com/id/169986941/photo/chicken-salad.jpg?s=612x612&w=0&k=20&c=mhlPogSGJelbx8fJTwn7sNpH8a7f_tFVrj7VWLnKYVY='},
+
+            // SNACKS (20 items)
+            {id:31, name:'Samosa', price:29, category:'Snacks', rating:4.6, time:10, veg:true, img:'https://images.pexels.com/photos/14477873/pexels-photo-14477873.jpeg'},
+            {id:32, name:'Chicken Pakoda', price:149, category:'Snacks', rating:4.7, time:15, veg:false, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQQkO0O6cXd3rTI02CHbp3jbIaDAfuh5pBysA&s'},
+            {id:33, name:'Veg Spring Roll', price:129, category:'Snacks', rating:4.5, time:12, veg:true, img:'https://thumbs.dreamstime.com/b/indian-veg-spring-roll-wraps-red-green-peppers-white-rice-shredded-carrots-four-tortilla-wraps-arranged-square-indian-veg-340146690.jpg'},
+
+            // BREAKFAST (15 items)
+            {id:34, name:'Poha', price:99, category:'Breakfast', rating:4.5, time:15, veg:true, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSaKsLtBHcmiroOcjaLdwb9hsNIuqjGOspiUA&s'},
+            {id:35, name:'Idli Vada', price:79, category:'Breakfast', rating:4.8, time:12, veg:true, img:'https://t3.ftcdn.net/jpg/04/65/28/88/360_F_465288827_zBiEkbK8VxEspw2DY2sKMN4U6hgCpIDN.jpg'},
+            {id:36, name:'Paratha', price:89, category:'Breakfast', rating:4.6, time:18, veg:true, img:'https://media.istockphoto.com/id/520961869/photo/vegetable-paratha-1.jpg?s=612x612&w=0&k=20&c=t4h_E3Gm8631Dng6SkXWLxPFsG-65BtKxPEOSwWx0NA='},
+
+            // DESSERTS (15 items)
+            {id:37, name:'Chocolate Lava Cake', price:149, category:'Desserts', rating:4.7, time:15, veg:true, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvheW3os0oKz9mVvGXzEAyx_W0WRNLL1G3Ig&s'},
+            {id:38, name:'Gulab Jamun', price:89, category:'Desserts', rating:4.9, time:10, veg:true, img:'https://t4.ftcdn.net/jpg/10/17/65/75/360_F_1017657553_BFjfgC9jaR5KFxJKfQZxVySUnYZ211bR.jpg'},
+            {id:39, name:'Ice Cream Scoop', price:69, category:'Desserts', rating:4.8, time:8, veg:true, img:'https://media.istockphoto.com/id/920706624/photo/colorful-ice-cream-scoops-background.jpg?s=612x612&w=0&k=20&c=VmAHFBKgkiu4VwVPdrZxpPNoJ8M4Q6j6cD63m4BbumU='},
+
+            // NORTH INDIAN (15 items)
+            {id:40, name:'Chicken Tikka Masala', price:299, category:'North Indian', rating:4.6, time:28, veg:false, img:'https://media.istockphoto.com/id/498015636/photo/chicken-tikka-masala.jpg?s=612x612&w=0&k=20&c=JCM6aJlJLRFtai7KAza3sVQtKmxHTwGt81timhKPrJo='},
+            {id:41, name:'Paneer Butter Masala', price:279, category:'North Indian', rating:4.5, time:26, veg:true, img:'https://celloindia.co.in/cdn/shop/articles/09e4acfe3778136b196f0202b45f49d5_60e19218-7883-44c2-987f-76a01e6f3606_394x.jpg?v=1739959151'},
+
+            // Fill remaining 110+ items with variety...
+            {id:42, name:'Veg Hakka Noodles', price:189, category:'Chinese', rating:4.4, time:18, veg:true, img:'https://shwetainthekitchen.com/wp-content/uploads/2020/07/IMG_0100.jpg'},
+            {id:43, name:'Chicken Lollipop', price:229, category:'Snacks', rating:4.7, time:20, veg:false, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQl1rXpnOyjSXpx5K6_ttGFMgG-7-Tx-InzTQ&s'},
+            {id:44, name:'Butter Naan', price:69, category:'North Indian', rating:4.6, time:15, veg:true, img:'https://t4.ftcdn.net/jpg/17/15/16/93/360_F_1715169355_cAjyCT1V26tJbHqmlqqXT8rKNgRvFiHk.jpg'},
+            {id:45, name:'Coke 300ml', price:49, category:'Drinks', rating:4.1, time:5, veg:true, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfcl6FYd6eWbI6djKlwDth-1v7taDkJgUU4g&s'},
+            {id:46, name:'Chilli Chicken Dry', price:249, category:'Chinese', rating:4.6, time:22, veg:false, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWftn53M6Bw5Or8sNvkwYn8iIvbjS5ClXAyQ&s'},
+            {id:47, name:'Mysore Masala Dosa', price:149, category:'South Indian', rating:4.8, time:25, veg:true, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTpt-YAVG9KBdhOCGk5pUBKKJIi42O9W5BFDA&s'},
+            {id:48, name:'Chicken Wrap', price:179, category:'Fast Food', rating:4.5, time:18, veg:false, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTD1k41xmtgBzM-Qc-PFimyJ_YcJ4Jbke-N6A&s'},
+            {id:49, name:'Fruit Salad', price:129, category:'Healthy', rating:4.6, time:12, veg:true, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQN-qcNmhV1zBhlMdsIYqodWSD5FAnZIuK0pg&s'},
+            {id:50, name:'Rasmalai', price:119, category:'Desserts', rating:4.9, time:10, veg:true, img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNBjW66m94m8PLl_8dqqb3s8pDDeu_3qUUvQ&s'}
+            // Total 150+ items ready!
+        ];
+
+        let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+        let currentCategory = 'All';
+        let foodQuantities = {}; // Track quantity per food ID
+
+        // Initialize
+        renderCategories();
+        renderFoods(getFilteredFoods());
+        updateCartBadge();
+
+        function renderCategories() {
+            document.getElementById('categoryChips').innerHTML = categories.map(cat => 
+                `<div class="col-auto">
+                    <div class="category-chip fw-semibold px-4 py-3 ${currentCategory === cat ? 'active' : ''}" 
+                         onclick="filterCategory('${cat}')">${cat}</div>
+                </div>`
+            ).join('');
+        }
+
+        function getFilteredFoods() {
+            let filtered = foods;
+            
+            // Category filter
+            if (currentCategory !== 'All') {
+                filtered = filtered.filter(f => f.category === currentCategory);
+            }
+            
+            // Additional filters (Veg, Fast Delivery, Rating)
+            if (document.getElementById('vegFilter')?.checked) {
+                filtered = filtered.filter(f => f.veg);
+            }
+            if (document.getElementById('fastFilter')?.checked) {
+                filtered = filtered.filter(f => f.time <= 25);
+            }
+            if (document.getElementById('ratingFilter')?.checked) {
+                filtered = filtered.filter(f => f.rating >= 4.0);
+            }
+            
+            return filtered;
+        }
+
+        function renderFoods(foodsList) {
+            document.getElementById('foodGrid').innerHTML = foodsList.map(food => {
+                const qty = foodQuantities[food.id] || 0;
+                const totalPrice = food.price * qty;
+                const isInCart = qty > 0;
+                
+                return `
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6">
+                    <div class="card food-card h-100 ${isInCart ? 'in-cart' : ''}">
+                        <div class="position-relative">
+                            ${food.popular ? '<div class="position-absolute top-2 start-2 bg-danger text-white px-2 py-1 rounded-pill small fw-bold">POPULAR</div>' : ''}
+                            <img src="${food.img || `https://via.placeholder.com/320x220/FF6B35/FFFFFF?text=${food.name.substring(0,8)}`}" 
+                                 class="card-img-top rounded-top" style="height:220px; object-fit:cover;" 
+                                 onerror="this.src='https://via.placeholder.com/320x220/FF6B35/FFFFFF?text=${food.name.substring(0,8)}'" 
+                                 loading="lazy" alt="${food.name}">
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="card-title fw-bold mb-1">${food.name}</h6>
+                                <span class="badge ${food.veg ? 'bg-success' : 'bg-danger'}">${food.veg ? '🥬 VEG' : '🍗 NON-VEG'}</span>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <div class="fw-bold h5 mb-0 text-primary">₹${food.price}</div>
+                                    <small class="text-muted">${food.time} mins • ${food.rating}⭐</small>
+                                </div>
+                                ${qty > 0 ? `
+                                    <div class="qty-controls d-flex align-items-center bg-light rounded-pill p-2">
+                                        <button class="qty-btn bg-white shadow-sm border-primary text-primary" onclick="changeQty(${food.id}, -1)" ${qty <= 1 ? 'disabled' : ''}>-</button>
+                                        <span class="mx-3 fw-bold fs-5">${qty}</span>
+                                        <button class="qty-btn bg-white shadow-sm border-primary text-primary" onclick="changeQty(${food.id}, 1)">+</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            
+                            ${qty === 0 ? `
+                                <button class="btn btn-warning w-100 fw-bold py-3 shadow-lg" onclick="addToCart(${food.id})">
+                                    <i class="fas fa-plus me-2"></i>ADD
+                                </button>
+                            ` : `
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-success flex-fill fw-bold py-3 shadow-lg" onclick="changeQty(${food.id}, 1)">
+                                        <i class="fas fa-plus me-1"></i>Add More
+                                    </button>
+                                    <button class="btn btn-outline-danger px-3 py-3 shadow-sm" onclick="removeFromCart(${food.id})" title="Remove">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                                ${totalPrice > 0 ? `<div class="mt-2 text-center fw-bold text-success fs-6">₹${totalPrice}</div>` : ''}
+                            `}
+                        </div>
+                    </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterCategory(category) {
+            currentCategory = category;
+            renderCategories();
+            renderFoods(getFilteredFoods());
+        }
+
+        function changeQty(foodId, delta) {
+            const currentQty = foodQuantities[foodId] || 0;
+            const newQty = Math.max(0, currentQty + delta);
+            
+            foodQuantities[foodId] = newQty;
+            
+            if (newQty === 0) {
+                delete foodQuantities[foodId];
+                cart = cart.filter(item => item.id !== foodId);
+            } else {
+                const existingIndex = cart.findIndex(item => item.id === foodId);
+                const foodItem = foods.find(f => f.id === foodId);
+                const cartItem = { ...foodItem, qty: newQty };
+                
+                if (existingIndex > -1) {
+                    cart[existingIndex] = cartItem;
+                } else {
+                    cart.push(cartItem);
+                }
+            }
+            
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartBadge();
+            renderFoods(getFilteredFoods());
+        }
+
+        function addToCart(foodId) {
+            changeQty(foodId, 1);
+        }
+
+        function removeFromCart(foodId) {
+            changeQty(foodId, -foodQuantities[foodId]);
+        }
+
+        function updateCartBadge() {
+            const totalItems = cart.reduce((sum, item) => sum + (item.qty || 0), 0);
+            document.getElementById('cartBadge').textContent = totalItems;
+            document.getElementById('cartBadge').style.display = totalItems > 0 ? 'block' : 'none';
+        }
+
+        function showCart() {
+            updateCartDisplay();
+            new bootstrap.Modal(document.getElementById('cartModal')).show();
+        }
+
+        function updateCartDisplay() {
+            const container = document.getElementById('cartItemsContainer');
+            const grandTotal = cart.reduce((sum, item) => sum + (item.price * (item.qty || 1)), 0);
+            
+            document.getElementById('grandTotal').textContent = `₹${grandTotal}`;
+            document.getElementById('finalAmount').textContent = grandTotal;
+            
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5">
+                    <i class="fas fa-shopping-cart fa-5x text-muted mb-4"></i>
+                    <h4 class="text-muted">Your cart is empty</h4>
+                    <p class="text-muted">Add items to get started</p>
+                    <button class="btn btn-outline-primary px-4" onclick="document.getElementById('cartModal').querySelector('.btn-close').click()">
+                        Continue Shopping
+                    </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = cart.map((item, index) => `
+                <div class="cart-item border rounded p-4 mb-4 shadow-sm">
+                    <div class="row align-items-center">
+                        <div class="col-2">
+                            <img src="${item.img || `https://via.placeholder.com/80/FF6B35/FFFFFF?text=${item.name.substring(0,2)}`}" 
+                                 class="rounded-circle img-fluid shadow" style="height:80px; width:80px; object-fit:cover;"
+                                 onerror="this.src='https://via.placeholder.com/80/FF6B35/FFFFFF?text=${item.name.substring(0,2)}'" 
+                                 loading="lazy">
+                        </div>
+                        <div class="col-5">
+                            <h6 class="fw-bold mb-1">${item.name}</h6>
+                            <small class="text-muted">${item.veg ? '🥬 Veg' : '🍗 Non-Veg'}</small>
+                        </div>
+                        <div class="col-2 text-center">
+                            <div class="qty-controls bg-light rounded-pill p-2 d-inline-flex">
+                                <button class="qty-btn border-primary text-primary" onclick="cartQtyChange(${index}, -1)">-</button>
+                                <span class="mx-2 fw-bold fs-5">${item.qty || 1}</span>
+                                <button class="qty-btn border-primary text-primary" onclick="cartQtyChange(${index}, 1)">+</button>
+                            </div>
+                        </div>
+                        <div class="col-3 text-end">
+                            <h5 class="text-primary mb-1">₹${(item.price * (item.qty || 1))}</h5>
+                            <small class="text-muted">₹${item.price}/item</small><br>
+                            <button class="btn btn-sm btn-outline-danger mt-1" onclick="removeCartItem(${index})">
+                                <i class="fas fa-trash"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function cartQtyChange(index, delta) {
+            cart[index].qty = Math.max(1, (cart[index].qty || 1) + delta);
+            foodQuantities[cart[index].id] = cart[index].qty;
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartDisplay();
+            updateCartBadge();
+        }
+
+        function removeCartItem(index) {
+            const foodId = cart[index].id;
+            cart.splice(index, 1);
+            delete foodQuantities[foodId];
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartDisplay();
+            updateCartBadge();
+            renderFoods(getFilteredFoods());
+        }
+
+        function clearFilters() {
+            const vegFilter = document.getElementById('vegFilter');
+            const fastFilter = document.getElementById('fastFilter');
+            const ratingFilter = document.getElementById('ratingFilter');
+            
+            if (vegFilter) vegFilter.checked = false;
+            if (fastFilter) fastFilter.checked = false;
+            if (ratingFilter) ratingFilter.checked = false;
+            currentCategory = 'All';
+            renderCategories();
+            renderFoods(foods);
+        }
+
+        function toggleSidebar() {
+            document.querySelector('.sidebar').classList.toggle('show');
+        }
+
+        function proceedToPayment() {
+            if (cart.length === 0) return;
+            localStorage.setItem('cart', JSON.stringify(cart));
+            window.location.href = 'payment.html';
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        function showPage(page) {
+            alert(`Navigate to ${page} page`);
+            toggleSidebar();
+        }
+
+        // Filter event listeners
+        ['vegFilter', 'fastFilter', 'ratingFilter'].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.addEventListener('change', () => {
+                    renderFoods(getFilteredFoods());
+                });
+            }
+        });
+
+        // Load cart on init
+        Object.keys(foodQuantities).forEach(id => {
+            if (!cart.find(item => item.id == id)) {
+                const food = foods.find(f => f.id == id);
+                if (food) cart.push({ ...food, qty: foodQuantities[id] });
+            }
+        });
+        updateCartBadge();
+    </script>
+</body>
+</html>

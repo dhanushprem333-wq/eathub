@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Prep - FoodHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .progress-fill { transition: width 0.5s ease; }
+        .status-item.active { background: linear-gradient(45deg, #fc8019, #ff9a56); color: white; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body p-5 text-center">
+                        <h2 class="fw-bold mb-4">Your order is being prepared</h2>
+                        
+                        <!-- Progress Steps -->
+                        <div class="row mb-5">
+                            <div class="col-3"><div class="status-item p-3 rounded-circle mx-auto active"><i class="fas fa-check"></i></div><small>Order Received</small></div>
+                            <div class="col-3"><div class="status-item p-3 rounded-circle mx-auto bg-light border"><i class="fas fa-fire"></i></div><small>Food Prep</small></div>
+                            <div class="col-3"><div class="status-item p-3 rounded-circle mx-auto bg-light border"><i class="fas fa-motorcycle"></i></div><small>Rider Pickup</small></div>
+                            <div class="col-3"><div class="status-item p-3 rounded-circle mx-auto bg-light border"><i class="fas fa-home"></i></div><small>Delivered</small></div>
+                        </div>
+
+                        <!-- Live Progress -->
+                        <div class="progress mb-4 mx-auto" style="height: 20px; width: 70%;">
+                            <div class="progress-bar progress-fill bg-warning" style="width: 50%;"></div>
+                        </div>
+                        <p class="text-muted">Cooking Progress: 50%</p>
+
+                        <div class="row mt-5">
+                            <div class="col-md-6">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body">
+                                        <h6><i class="fas fa-clock text-warning me-2"></i>ETA</h6>
+                                        <h3 class="fw-bold text-primary" id="eta">22 mins</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <button class="btn btn-outline-primary w-100 py-3" onclick="nextStage()">
+                                    <i class="fas fa-map-marker-alt me-2"></i>Track Live
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let progress = 50;
+        const progressBar = document.querySelector('.progress-bar');
+        const etaEl = document.getElementById('eta');
+        
+        let eta = 22;
+        const etaInterval = setInterval(() => {
+            eta--;
+            etaEl.textContent = eta + ' mins';
+            if (eta <= 15) {
+                clearInterval(etaInterval);
+                nextStage();
+            }
+        }, 5000);
+
+        function nextStage() {
+            window.location.href = 'rider-pickup.html';
+        }
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Prep - FoodHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .progress-fill { transition: width 0.5s ease; }
+        .status-item.active { background: linear-gradient(45deg, #fc8019, #ff9a56); color: white; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body p-5 text-center">
+                        <h2 class="fw-bold mb-4">Your order is being prepared</h2>
+                        
+                        <!-- Progress Steps -->
+                        <div class="row mb-5">
+                            <div class="col-3"><div class="status-item p-3 rounded-circle mx-auto active"><i class="fas fa-check"></i></div><small>Order Received</small></div>
+                            <div class="col-3"><div class="status-item p-3 rounded-circle mx-auto bg-light border"><i class="fas fa-fire"></i></div><small>Food Prep</small></div>
+                            <div class="col-3"><div class="status-item p-3 rounded-circle mx-auto bg-light border"><i class="fas fa-motorcycle"></i></div><small>Rider Pickup</small></div>
+                            <div class="col-3"><div class="status-item p-3 rounded-circle mx-auto bg-light border"><i class="fas fa-home"></i></div><small>Delivered</small></div>
+                        </div>
+
+                        <!-- Live Progress -->
+                        <div class="progress mb-4 mx-auto" style="height: 20px; width: 70%;">
+                            <div class="progress-bar progress-fill bg-warning" style="width: 50%;"></div>
+                        </div>
+                        <p class="text-muted">Cooking Progress: 50%</p>
+
+                        <div class="row mt-5">
+                            <div class="col-md-6">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body">
+                                        <h6><i class="fas fa-clock text-warning me-2"></i>ETA</h6>
+                                        <h3 class="fw-bold text-primary" id="eta">22 mins</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <button class="btn btn-outline-primary w-100 py-3" onclick="nextStage()">
+                                    <i class="fas fa-map-marker-alt me-2"></i>Track Live
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let progress = 50;
+        const progressBar = document.querySelector('.progress-bar');
+        const etaEl = document.getElementById('eta');
+        
+        let eta = 22;
+        const etaInterval = setInterval(() => {
+            eta--;
+            etaEl.textContent = eta + ' mins';
+            if (eta <= 15) {
+                clearInterval(etaInterval);
+                nextStage();
+            }
+        }, 5000);
+
+        function nextStage() {
+            window.location.href = 'rider-pickup.html';
+        }
+    </script>
+</body>
+</html>
